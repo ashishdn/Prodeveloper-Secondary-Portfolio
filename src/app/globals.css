@@ -1,26 +1,700 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ==========================================================================
+   ProDeveloper2 design tokens
+   Brand: Plum #66444F (primary) · Warm Taupe #DDD2BF (secondary)
+   Rhythm: deep-plum sections alternate with warm-cream sections.
+   ========================================================================== */
+@theme {
+  --color-plum-50: #f8f2f4;
+  --color-plum-100: #efe4e7;
+  --color-plum-200: #dcc8ce;
+  --color-plum-300: #be9ea8;
+  --color-plum-400: #9a7380;
+  --color-plum-500: #7e5866;
+  --color-plum-600: #66444f;
+  --color-plum-700: #533742;
+  --color-plum-800: #3a2730;
+  --color-plum-900: #251a1f;
+  --color-plum-950: #171014;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-sand-50: #fcfaf6;
+  --color-sand-100: #f7f2ea;
+  --color-sand-200: #eee6d8;
+  --color-sand-300: #ddd2bf;
+  --color-sand-400: #c8b89d;
+  --color-sand-500: #a9977a;
+  --color-sand-600: #857459;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-ink: #1e1619;
+  --color-ink-muted: #63555a;
+
+  /* Site width: 1340px of content + 2 × 32px gutters (Container's sm:px-8). */
+  --container-site: 1404px;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
+  --animate-rise: rise 1.1s var(--ease-out-expo) both;
+  --animate-fade-up: fade-up 1s var(--ease-out-expo) both;
+  /* Like fade-up, but never fully transparent: the hero intro is painted from the
+     first frame, so it can count as the Largest Contentful Paint. */
+  --animate-lift: lift 1s var(--ease-out-expo) both;
+  --animate-ring: ring-draw 1.8s var(--ease-out-expo) 0.9s both;
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  --animate-progress: progress var(--progress-duration, 7s) linear forwards;
+
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes rise {
+    from { transform: translateY(105%); }
+    to { transform: none; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes lift {
+    from { opacity: 0.3; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ring-draw {
+    from { stroke-dashoffset: var(--ring-from); }
+    to { stroke-dashoffset: var(--ring-to); }
+  }
+  @keyframes progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(221 210 191 / 0.55); }
+    60% { box-shadow: 0 0 0 7px rgb(221 210 191 / 0); }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+/* ---------- base ---------- */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Once Lenis runs (smooth-scroll.tsx) it animates every scroll itself; native
+     smooth scrolling would fight it. */
+  html.lenis {
+    scroll-behavior: auto;
+  }
+  body {
+    @apply bg-plum-950 font-sans text-sand-100 antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    @apply bg-sand-300 text-plum-950;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-sand-300);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .on-light :focus-visible {
+    outline-color: var(--color-plum-600);
+  }
+}
+
+/* ---------- utilities ---------- */
+@layer components {
+  /* Scroll reveal (see reveal-observer.tsx). The hidden state only applies once
+     JS has marked the page ready, so content is always visible without JS.
+     It is an animation, not a transition, so it never fights an element's own
+     transition utilities; it animates `transform`, which Tailwind v4's
+     translate/scale/rotate utilities (separate properties) compose with. */
+  [data-reveal="ready"] .reveal:not([data-revealed]) {
+    opacity: 0;
+  }
+  [data-reveal="ready"] .reveal[data-revealed="in"] {
+    animation: reveal-in 0.9s var(--ease-out-expo) var(--d, 0ms) backwards;
+  }
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+
+  /* Hero headline line mask */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  /* Subtle architectural grid, faded toward edges */
+  .grid-fade {
+    background-image:
+      linear-gradient(rgb(247 242 234 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(247 242 234 / 0.06) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse at 50% 40%, #000 10%, transparent 68%);
+  }
+
+  .marquee-mask {
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* Outlined display text */
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1px currentColor;
+  }
+
+  /* ---------- Selected Works plates (work.tsx) ----------
+     One column → two (md, rows aligned with subgrid) → featured plate across
+     the top plus three across (lg). Hover/focus scrolls the screenshot inside
+     its window; nothing that is hovered moves or changes size. */
+  .plates {
+    --work-gap: 1.5rem;
+    display: grid;
+    gap: var(--work-gap);
+  }
+  .plate {
+    --scroll-time: min(calc(var(--ratio) * 1.25s), 8s);
+    --scroll-ease: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    border-radius: 24px;
+    border: 1px solid --alpha(var(--color-sand-50) / 10%);
+    background: --alpha(var(--color-plum-900) / 55%);
+  }
+  .plate::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid --alpha(var(--color-sand-300) / 45%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s var(--ease-out-expo);
+  }
+  .plate-live:hover::before,
+  .plate:has(a:focus-visible)::before {
+    opacity: 1;
+  }
+  .plate:has(a:focus-visible) {
+    outline: 2px solid var(--color-sand-300);
+    outline-offset: 4px;
+  }
+
+  .plate-frame {
+    position: relative;
+    margin: 0.5rem;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--color-plum-900);
+    aspect-ratio: 5 / 4;
+  }
+  .plate-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(75% 70% at 50% 0%, --alpha(var(--color-plum-600) / 80%), transparent 72%);
+    opacity: 0.65;
+    transition: opacity 0.5s var(--ease-out-expo);
+  }
+  .plate:hover .plate-glow {
+    opacity: 1;
+  }
+  .plate-tex {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(--alpha(var(--color-sand-100) / 6%) 1px, transparent 1px),
+      linear-gradient(90deg, --alpha(var(--color-sand-100) / 6%) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(ellipse at 50% 30%, #000 10%, transparent 70%);
+  }
+
+  .plate-window {
+    position: absolute;
+    inset: 1.25rem 1.25rem 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px 12px 0 0;
+    border: 1px solid --alpha(var(--color-sand-50) / 12%);
+    border-bottom: 0;
+    background: var(--color-plum-950);
+    box-shadow: 0 0 60px -12px rgb(0 0 0 / 0.7);
+  }
+  .plate-bar {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: 30px;
+    padding: 0 12px;
+    border-bottom: 1px solid --alpha(var(--color-sand-50) / 6%);
+  }
+  .plate-dots {
+    display: flex;
+    gap: 5px;
+  }
+  .plate-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: --alpha(var(--color-sand-300) / 40%);
+  }
+  .plate-dots i:nth-child(2) {
+    opacity: 0.62;
+  }
+  .plate-dots i:nth-child(3) {
+    opacity: 0.38;
+  }
+  .plate-addr {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 99px;
+    background: --alpha(var(--color-sand-50) / 6%);
+    padding: 4px 12px;
+    font: 400 10.5px/1.2 var(--font-mono);
+    color: --alpha(var(--color-sand-100) / 55%);
+  }
+  .plate-view,
+  .plate-mini {
+    container-type: size;
+  }
+  .plate-view {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    background: var(--color-plum-800);
+  }
+  .plate-shot {
+    width: 100%;
+    transition: transform 1.1s var(--ease-out-expo);
+  }
+  .plate-thumb {
+    position: absolute;
+    right: 5px;
+    top: 6px;
+    width: 3px;
+    height: 22%;
+    border-radius: 99px;
+    background: --alpha(var(--color-sand-300) / 80%);
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      transform 1.1s var(--ease-out-expo);
+  }
+  .plate-mini-zone {
+    display: none;
+  }
+  .plate-mini {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow:
+      0 0 0 1px --alpha(var(--color-sand-50) / 12%),
+      0 24px 48px -24px #000;
+  }
+  .plate-mini img {
+    width: 100%;
+    height: 100%;
+  }
+  .plate-mini-view {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: calc(var(--view) * 100%);
+    border-radius: 4px;
+    box-shadow:
+      0 0 0 100vmax --alpha(var(--color-plum-950) / 55%),
+      inset 0 0 0 1.5px --alpha(var(--color-sand-300) / 95%);
+    transition: transform 1.1s var(--ease-out-expo);
+  }
+
+  /* Scroll the page inside the window: on hover (precise pointers, after a short
+     intent delay) and whenever the plate's link has keyboard focus. */
+  @media (hover: hover) and (pointer: fine) {
+    .plate:hover .plate-shot {
+      transform: translateY(calc(-100% + 100cqh));
+      transition: transform var(--scroll-time) var(--scroll-ease) 0.2s;
+    }
+    .plate:hover .plate-thumb {
+      opacity: 1;
+      transform: translateY(calc(100cqh - 100% - 12px));
+      transition:
+        opacity 0.3s 0.2s,
+        transform var(--scroll-time) var(--scroll-ease) 0.2s;
+    }
+    .plate:hover .plate-mini-view {
+      transform: translateY(calc(100cqh - 100%));
+      transition: transform var(--scroll-time) var(--scroll-ease) 0.2s;
+    }
+  }
+  .plate:has(a:focus-visible) .plate-shot {
+    transform: translateY(calc(-100% + 100cqh));
+    transition: transform var(--scroll-time) var(--scroll-ease);
+  }
+  .plate:has(a:focus-visible) .plate-thumb {
+    opacity: 1;
+    transform: translateY(calc(100cqh - 100% - 12px));
+    transition:
+      opacity 0.3s,
+      transform var(--scroll-time) var(--scroll-ease);
+  }
+  .plate:has(a:focus-visible) .plate-mini-view {
+    transform: translateY(calc(100cqh - 100%));
+    transition: transform var(--scroll-time) var(--scroll-ease);
+  }
+
+  /* Index row (number + arrow disc), then the title across the full width. */
+  .plate-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+    padding: 1.125rem 1.25rem 0;
+  }
+  .plate-idx {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 11px/1 var(--font-mono);
+    letter-spacing: 0.16em;
+    color: --alpha(var(--color-sand-300) / 85%);
+  }
+  .plate-idx-total {
+    color: --alpha(var(--color-sand-100) / 35%);
+  }
+  .plate-chip {
+    border-radius: 99px;
+    background: var(--color-sand-300);
+    color: var(--color-plum-950);
+    padding: 5px 8px 4px;
+    font: 600 10px/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .plate-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0.625rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.25rem, 0.9rem + 0.9vw, 1.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--color-sand-50);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .plate-title a {
+    outline: none;
+  }
+  .plate-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    border-radius: inherit;
+  }
+  .plate-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    padding: 1rem 1.25rem 0;
+  }
+  .plate-tags li {
+    border: 1px solid --alpha(var(--color-sand-50) / 12%);
+    background: --alpha(var(--color-sand-50) / 3%);
+    border-radius: 99px;
+    padding: 6px 10px 5px;
+    font: 500 10.5px/1.2 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: --alpha(var(--color-sand-100) / 72%);
+  }
+  .plate-stack {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 1.125rem 1.25rem 0;
+    padding: 0.875rem 0 1.25rem;
+    border-top: 1px solid --alpha(var(--color-sand-50) / 8%);
+    font: 400 11.5px/1.5 var(--font-mono);
+    color: --alpha(var(--color-sand-100) / 62%);
+  }
+  .plate-stack b {
+    flex: none;
+    font-weight: 500;
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: --alpha(var(--color-sand-300) / 62%);
+  }
+
+  /* Arrow disc: the fill grows inside the fixed 44px circle, the arrow swaps. */
+  .plate-arrow {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 99px;
+    border: 1px solid --alpha(var(--color-sand-50) / 16%);
+    overflow: hidden;
+    color: var(--color-sand-50);
+  }
+  .plate-arrow-fill {
+    position: absolute;
+    inset: -1px;
+    border-radius: 99px;
+    background: var(--color-sand-300);
+    transform: scale(0);
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .plate-arrow svg {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .plate-arrow .plate-arrow-b {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    color: var(--color-plum-950);
+    transform: translate(-160%, 160%);
+  }
+  .plate:hover .plate-arrow-fill,
+  .plate:has(a:focus-visible) .plate-arrow-fill {
+    transform: scale(1);
+  }
+  .plate:hover .plate-arrow-a,
+  .plate:has(a:focus-visible) .plate-arrow-a {
+    transform: translate(160%, -160%);
+  }
+  .plate:hover .plate-arrow-b,
+  .plate:has(a:focus-visible) .plate-arrow-b {
+    transform: none;
+  }
+  .plate-pill {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    .plate {
+      border-radius: 28px;
+    }
+    .plate-frame {
+      border-radius: 20px;
+    }
+  }
+  @media (min-width: 40rem) and (max-width: 47.999rem) {
+    .plate-frame {
+      aspect-ratio: 16 / 10;
+    }
+  }
+  @media (min-width: 48rem) {
+    .plates {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* Rows of neighbouring plates line up: frame, head, tags, stack. */
+    .plate {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+    .plate-window {
+      inset: 1.5rem 1.5rem 0;
+    }
+  }
+  @media (min-width: 64rem) {
+    .plates {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .plate-head {
+      padding: 1.25rem 1.5rem 0;
+    }
+    .plate-tags {
+      padding: 1rem 1.5rem 0;
+    }
+    .plate-stack {
+      margin: 1.125rem 1.5rem 0;
+      padding-bottom: 1.375rem;
+    }
+
+    /* Featured plate: spans the row and borrows its columns (subgrid), so the
+       overview strip and the text below line up with the plates underneath. */
+    .plate-featured {
+      --scroll-time: min(calc(var(--ratio) * 2.6s), 9s);
+      /* Width of the first column, measured inside the frame (8px margins). */
+      --col2: calc((100% + 18px - 2 * var(--work-gap)) / 3 + var(--work-gap) - 9px);
+      grid-column: 1 / -1;
+      grid-row: span 1;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto auto auto;
+    }
+    .plate-featured .plate-frame {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 7;
+    }
+    .plate-featured .plate-glow {
+      background: radial-gradient(60% 80% at 64% 0%, --alpha(var(--color-plum-600) / 85%), transparent 72%);
+    }
+    .plate-featured .plate-tex {
+      background-size: 48px 48px;
+    }
+    .plate-featured .plate-mini-zone {
+      position: absolute;
+      left: 0;
+      top: 3rem;
+      bottom: 3rem;
+      width: var(--col2);
+      display: flex;
+      justify-content: center;
+    }
+    .plate-featured .plate-window {
+      inset: 3rem 3rem 0 var(--col2);
+      border-radius: 14px 14px 0 0;
+    }
+    .plate-featured .plate-bar {
+      height: 36px;
+      padding: 0 14px;
+    }
+    .plate-featured .plate-head {
+      grid-column: 1;
+      grid-row: 2 / span 2;
+      align-content: start;
+      padding: 1.5rem 1.5rem 1.625rem;
+    }
+    .plate-featured .plate-arrow {
+      display: none;
+    }
+    .plate-featured .plate-title {
+      font-size: clamp(2rem, 1.25rem + 1.5vw, 3rem);
+    }
+    .plate-featured .plate-tags {
+      grid-column: 2;
+      grid-row: 2;
+      padding: 1.5rem 1.5rem 0;
+    }
+    .plate-featured .plate-stack {
+      grid-column: 2;
+      grid-row: 3;
+      margin: 0 1.5rem;
+      border-top: 0;
+      padding: 0.875rem 0 1.625rem;
+    }
+    .plate-featured .plate-pill {
+      grid-column: 3;
+      grid-row: 2 / span 2;
+      justify-self: end;
+      align-self: start;
+      margin: 1.5rem 1.5rem 0 0;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 99px;
+      background: var(--color-sand-300);
+      color: var(--color-plum-950);
+      padding: 6px 6px 6px 24px;
+      font: 500 15px/1 var(--font-display);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .plate-pill-sweep {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 99px;
+      background: var(--color-sand-50);
+      transform: translateY(100%);
+      transition: transform 0.5s var(--ease-out-expo);
+    }
+    .plate-pill-dot {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 99px;
+      background: var(--color-plum-950);
+      color: var(--color-sand-200);
+      transition: rotate 0.5s var(--ease-out-expo);
+    }
+    .plate:hover .plate-pill-sweep,
+    .plate:has(a:focus-visible) .plate-pill-sweep {
+      transform: none;
+    }
+    .plate:hover .plate-pill-dot,
+    .plate:has(a:focus-visible) .plate-pill-dot {
+      rotate: -45deg;
+    }
+  }
+  @media (min-width: 80rem) {
+    .plates {
+      --work-gap: 2rem;
+    }
+    .plate-featured .plate-mini-zone {
+      top: 3.5rem;
+      bottom: 3.5rem;
+    }
+    .plate-featured .plate-window {
+      top: 3.5rem;
+      right: 3.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .marquee-track {
+    animation: none !important;
+  }
+  [data-reveal="ready"] .reveal:not([data-revealed]) {
+    opacity: 1;
+  }
+  .plate-shot,
+  .plate-thumb,
+  .plate-mini-view {
+    transform: none !important;
+  }
+  .plate-thumb {
+    opacity: 0 !important;
+  }
 }
